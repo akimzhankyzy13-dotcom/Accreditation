@@ -1,0 +1,468 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.trainer { padding: 1.5rem 0; }
+.header { margin-bottom: 1.5rem; }
+.progress-bar-wrap { background: var(--color-background-secondary); border-radius: 99px; height: 6px; margin: 0.75rem 0; overflow: hidden; }
+.progress-bar { background: #1D9E75; height: 6px; border-radius: 99px; transition: width 0.4s ease; }
+.stats { display: flex; gap: 12px; margin-bottom: 1rem; }
+.stat { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.5rem 0.85rem; font-size: 13px; color: var(--color-text-secondary); }
+.stat span { font-weight: 500; color: var(--color-text-primary); }
+.category-badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 99px; margin-bottom: 0.75rem; }
+.question-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+.question-text { font-size: 15px; color: var(--color-text-primary); line-height: 1.6; margin-bottom: 1.25rem; font-weight: 500; }
+.options { display: flex; flex-direction: column; gap: 8px; }
+.option-btn { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; text-align: left; font-size: 14px; color: var(--color-text-primary); cursor: pointer; transition: background 0.15s, border-color 0.15s; line-height: 1.5; }
+.option-btn:hover:not(:disabled) { background: var(--color-background-primary); border-color: var(--color-border-secondary); }
+.option-btn.correct { background: #EAF3DE; border-color: #639922; color: #3B6D11; }
+.option-btn.wrong { background: #FCEBEB; border-color: #A32D2D; color: #791F1F; }
+.option-btn.reveal { background: #E1F5EE; border-color: #1D9E75; color: #085041; }
+.feedback { border-radius: var(--border-radius-md); padding: 0.85rem 1rem; margin-top: 0.75rem; font-size: 14px; line-height: 1.6; display: none; }
+.feedback.correct { background: #EAF3DE; color: #3B6D11; }
+.feedback.wrong { background: #FCEBEB; color: #791F1F; }
+.bottom-bar { display: flex; gap: 10px; margin-top: 1rem; align-items: center; flex-wrap: wrap; }
+.btn-next { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 0.6rem 1.25rem; font-size: 14px; cursor: pointer; color: var(--color-text-primary); display: none; }
+.btn-next:hover { background: var(--color-background-primary); }
+.btn-skip { background: none; border: none; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; padding: 0.5rem; }
+.btn-skip:hover { color: var(--color-text-primary); }
+.filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.filter-btn { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: 99px; padding: 4px 14px; font-size: 12px; cursor: pointer; color: var(--color-text-secondary); transition: all 0.15s; }
+.filter-btn.active { background: #1D9E75; border-color: #1D9E75; color: white; }
+.finish-screen { text-align: center; padding: 2rem 1rem; }
+.score-circle { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 1.25rem; display: flex; align-items: center; justify-content: center; flex-direction: column; border: 3px solid #1D9E75; }
+.score-num { font-size: 26px; font-weight: 500; color: var(--color-text-primary); }
+.score-label { font-size: 11px; color: var(--color-text-secondary); }
+.restart-btn { margin-top: 1.25rem; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 0.65rem 1.5rem; font-size: 14px; cursor: pointer; color: var(--color-text-primary); }
+.restart-btn:hover { background: var(--color-background-primary); }
+</style>
+
+<div class="trainer">
+  <h2 class="sr-only">Тренажер по национальной аккредитации</h2>
+
+  <div id="quiz-area">
+    <div class="header">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px;">
+        <div style="font-size:13px; color:var(--color-text-secondary);">Вопрос <span id="q-num">1</span> из <span id="q-total">—</span></div>
+        <div style="font-size:13px; color:var(--color-text-secondary);">Результат: <span id="score-inline" style="color:var(--color-text-primary); font-weight:500;">0</span></div>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+
+      <div class="filter-bar" id="filter-bar"></div>
+    </div>
+
+    <div class="question-card">
+      <div id="cat-badge" class="category-badge"></div>
+      <div class="question-text" id="question-text"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn-next" id="btn-next" onclick="nextQuestion()">Следующий вопрос →</button>
+      <button class="btn-skip" id="btn-skip" onclick="skipQuestion()">Пропустить</button>
+    </div>
+  </div>
+
+  <div id="finish-screen" class="finish-screen" style="display:none;">
+    <div class="score-circle" id="score-circle">
+      <div class="score-num" id="final-pct">—%</div>
+      <div class="score-label">результат</div>
+    </div>
+    <div style="font-size:18px; font-weight:500; color:var(--color-text-primary); margin-bottom:0.5rem;" id="final-msg"></div>
+    <div style="font-size:14px; color:var(--color-text-secondary);" id="final-detail"></div>
+    <button class="restart-btn" onclick="restartQuiz()">Пройти ещё раз</button>
+  </div>
+</div>
+
+<script>
+const ALL_QUESTIONS = [
+  {
+    category: "Общие",
+    q: "Кто отвечает за качество в поликлинике?",
+    options: ["Главный врач", "Служба внутреннего аудита", "Каждый работник", "Заведующий отделением"],
+    answer: 2,
+    explain: "На вопрос «кто отвечает за качество» ответ только один — ВСЕ сотрудники. Каждый работник поликлиники несёт ответственность за качество."
+  },
+  {
+    category: "Общие",
+    q: "Что означает Миссия организации?",
+    options: ["Долгосрочный план развития", "Главная цель работы организации", "Список услуг отделения", "Перечень комиссий"],
+    answer: 1,
+    explain: "Миссия — это главная цель работы организации (чем мы сейчас занимаемся). Наша миссия — оказание качественных медицинских услуг населению с акцентом на профилактику заболеваний."
+  },
+  {
+    category: "Общие",
+    q: "Что такое единый уровень ухода за пациентом?",
+    options: ["Одинаковые цены на услуги для всех", "Сотрудники работают по единым правилам, отношение к пациенту не зависит от его финансовых возможностей, религии, образования", "Стандартное расписание работы всех отделений", "Общий электронный журнал пациентов"],
+    answer: 1,
+    explain: "Единый уровень ухода означает, что сотрудники работают по единым правилам во всех отделениях, и отношение к пациенту не зависит от финансовых возможностей, участка прикрепления, религии и т.п."
+  },
+  {
+    category: "Общие",
+    q: "Какие Коды безопасности существуют в вашей организации? Что означает Код Синий?",
+    options: ["Пожар", "Остановка сердцебиения и дыхания, сердечно-лёгочная реанимация", "Агрессия пациента", "Угроза взрыва"],
+    answer: 1,
+    explain: "Код Синий — остановка сердцебиения и дыхания. Проводится сердечно-лёгочная реанимация по BLS (30 компрессий и 2 вдоха)."
+  },
+  {
+    category: "Общие",
+    q: "Что означает Код Красный?",
+    options: ["Разлитие химических средств", "Действия в случае пожара", "Агрессия пациента или посетителя", "Угроза взрыва"],
+    answer: 1,
+    explain: "Код Красный — действия в случае пожара."
+  },
+  {
+    category: "Общие",
+    q: "Что означает Код Жёлтый?",
+    options: ["Угроза взрыва", "Агрессия пациента", "Действия при разлитии концентрированных химических/дезинфицирующих средств", "Оставление ребёнка в опасности"],
+    answer: 2,
+    explain: "Код Жёлтый — действия при разлитии концентрированных химических/дезинфицирующих средств (хлорсодержащих). В санкомнатах есть специальные укладки «Код Жёлтый»."
+  },
+  {
+    category: "МЦБП-1",
+    q: "Какие идентификаторы пациента используются в поликлинике?",
+    options: ["Номер полиса и дата рождения", "Полные ФИО и дата рождения (число, месяц, год)", "Адрес проживания и ИИН", "Фамилия и номер карточки"],
+    answer: 1,
+    explain: "Используются: полные ФИО без сокращений; число, месяц и год рождения полностью. ИИН — дополнительно. Также Face ID или код Egov/Каспий."
+  },
+  {
+    category: "МЦБП-1",
+    q: "Когда нужно проводить идентификацию пациента?",
+    options: ["Только при первом обращении", "Только перед операцией", "При каждом контакте с пациентом, перед каждой манипуляцией, забором материала, введением лекарств", "Один раз при поступлении в дневной стационар"],
+    answer: 2,
+    explain: "Идентификацию проводят при каждом контакте с пациентом, перед осмотром, каждый раз перед выполнением манипуляций, операции, забором биологического материала, введением лекарственных средств."
+  },
+  {
+    category: "МЦБП-2",
+    q: "Что делать, если получаете назначение лекарства по телефону?",
+    options: ["Выполнить немедленно и записать после", "Записать, прочитать вслух, услышать подтверждение, взять подпись врача в течение 24 ч", "Отказать до прихода врача", "Сообщить старшей медсестре и ждать письменного назначения"],
+    answer: 1,
+    explain: "Алгоритм: Записать в «Листок передачи принятия информации устно и по телефону» (5 моментов: ФИО, ДР, название ЛС, доза, путь/кратность/время). Прочитать вслух. Услышать подтверждение. Взять подпись врача в течение 24 ч."
+  },
+  {
+    category: "МЦБП-2",
+    q: "Что нужно сделать при получении критического значения лабораторного анализа?",
+    options: ["Вложить в карту и ждать врача", "Записать, прочитать вслух, услышать подтверждение, передать участковому врачу или специалисту, назначившему исследование", "Позвонить в скорую помощь", "Оставить в журнале, сообщить при обходе"],
+    answer: 1,
+    explain: "Нужно записать критическое значение в листок, прочитать вслух, услышать подтверждение и передать информацию участковому врачу или специалисту, назначившему исследование. Врач подписывает листок с указанием даты и времени."
+  },
+  {
+    category: "МЦБП-3",
+    q: "Какие лекарства относятся к медикаментам высокого риска (МВР)?",
+    options: ["Только наркотические вещества", "Концентрированные электролиты, наркотики, психотропные вещества, сердечные гликозиды, антикоагулянты, инсулин, препараты схожие по названию/виду", "Антибиотики и противовирусные", "Все рецептурные препараты"],
+    answer: 1,
+    explain: "МВР: концентрированные электролиты, наркотические средства, психотропные вещества, сердечные гликозиды, средства для наркоза, антикоагулянты (Гепарин), сахароснижающие препараты (Инсулин), препараты схожие по названию и внешнему виду."
+  },
+  {
+    category: "МЦБП-3",
+    q: "Как хранятся МВР и сколько правил нужно проверить перед использованием?",
+    options: ["На отдельной полке, 3 правила", "В красной коробке или на полке с красной наклейкой «СТОП!», проверяют 5 правил: пациент, медикамент, доза, кратность/время, путь введения", "В сейфе, 2 правила", "Отдельно от других, без особых правил"],
+    answer: 1,
+    explain: "МВР хранятся в красной коробке или на полке с красной наклейкой «СТОП! медикаменты с высокой степенью риска». Перед использованием проверяют 5 правил: тот ли пациент, тот ли медикамент, та ли доза, кратность/время выполнения, путь введения."
+  },
+  {
+    category: "МЦБП-5",
+    q: "Назовите 5 моментов гигиены рук по ВОЗ",
+    options: [
+      "До и после каждой процедуры, при входе в отделение",
+      "1) Перед контактом с пациентом; 2) Перед чистой/асептической процедурой; 3) После риска контакта с биожидкостями; 4) После контакта с пациентом; 5) После контакта с окружением пациента",
+      "Утром, в обед, вечером, после туалета, перед едой",
+      "До осмотра, после осмотра, перед инъекцией, после инъекции, при смене перчаток"
+    ],
+    answer: 1,
+    explain: "5 моментов ВОЗ: 1) До контакта с пациентом; 2) До чистой/асептической процедуры; 3) После риска контакта с биологическими жидкостями; 4) После контакта с пациентом; 5) После контакта с объектами окружения пациента."
+  },
+  {
+    category: "МЦБП-6",
+    q: "Какая шкала используется для оценки риска падений у взрослых пациентов дневного стационара?",
+    options: ["Шкала FLACC", "Шкала NIPS", "Шкала Морзе", "Шкала ВОЗ"],
+    answer: 2,
+    explain: "Для взрослых в дневном стационаре используется шкала Морзе. Для амбулаторных пациентов — адаптированная шкала Морзе. Для детей 0-1 год — NIPS, от 1 до 3 лет — FLACC."
+  },
+  {
+    category: "МЦБП-6",
+    q: "Какие меры принимаются при ВЫСОКОМ риске падения пациента?",
+    options: ["Поставить знак на палате и записать в карту", "Обеспечить сопровождение и провести обучение пациента и лиц по уходу по мерам профилактики падений", "Перевести в отдельную палату", "Ограничить передвижение пациента"],
+    answer: 1,
+    explain: "При высоком риске падения: обеспечить сопровождение пациента и провести обучение пациента и лиц, осуществляющих уход, по мерам профилактики падений."
+  },
+  {
+    category: "Права пациента",
+    q: "Что объясняет врач перед получением информированного согласия?",
+    options: ["Только название процедуры", "Ожидаемый ход лечения, возможные осложнения и риски, альтернативные методы, последствия отказа", "Стоимость лечения", "Только риски процедуры"],
+    answer: 1,
+    explain: "Врач объясняет: суть процедуры, риски и выгоды, альтернативные методы, вероятный исход без процедуры, вероятность успешного исхода, длительность реабилитации — в доступной форме."
+  },
+  {
+    category: "Права пациента",
+    q: "Как обеспечивается право пациента на конфиденциальность?",
+    options: ["Только закрытием медкарты в шкаф", "Не обсуждать пациентов в открытых местах, не делиться паролем, соблюдать приватность при осмотре, доступ только для участвующих в лечении", "Только с помощью ширм при осмотре", "Достаточно не называть имя пациента при посторонних"],
+    answer: 1,
+    explain: "Конфиденциальность: не обсуждать в лифтах/коридорах/кафе, не делиться паролем, осторожность по телефону, доступ к информации только у лечащей команды, ширмы при осмотре, конфиденциальность при раздевании."
+  },
+  {
+    category: "Инциденты",
+    q: "Что такое инцидент (неблагоприятное событие)?",
+    options: ["Только смерть пациента", "Медицинская ошибка, непредвиденный/нежелательный или потенциально опасный случай", "Жалоба пациента", "Поломка оборудования"],
+    answer: 1,
+    explain: "Инцидент — это медицинская ошибка, непредвиденный, нежелательный или потенциально опасный случай (что-то пошло не так, как запланировано). Включает почти-ошибки, ошибки и чрезвычайные события."
+  },
+  {
+    category: "Инциденты",
+    q: "Что такое «почти-ошибка» (потенциальная ошибка)?",
+    options: ["Ошибка, которая навредила пациенту", "Ошибка чуть не случилась, была предотвращена, но при повторении есть риск, что её не заметят", "Ошибка при документировании", "Жалоба, которую не зарегистрировали"],
+    answer: 1,
+    explain: "Почти-ошибка — ошибка чуть не случилась, была предотвращена, не свершилась, но при её повторении есть риск, что её не заметят и она случится. Такие случаи тоже нужно регистрировать в Отчёте об инциденте."
+  },
+  {
+    category: "Инциденты",
+    q: "Что делать в первую очередь, если у пациента произошёл инцидент (например, он упал)?",
+    options: ["Заполнить Отчёт об инциденте", "В первую очередь оказать помощь пациенту, затем уведомить руководителя и заполнить Отчёт об инциденте", "Уведомить руководителя", "Записать в журнал"],
+    answer: 1,
+    explain: "Сначала оказать помощь пациенту по указанию врача. Затем уведомить руководителя и заполнить Отчёт об инциденте, подать в СППиВА."
+  },
+  {
+    category: "Инфекционный контроль",
+    q: "Каким цветом маркируются отходы класса «Б» (эпидемиологически опасные)?",
+    options: ["Красным", "Чёрным", "Жёлтым", "Синим"],
+    answer: 2,
+    explain: "Класс Б — эпидемиологически опасные отходы (перевязочный материал, перчатки, шприцы) — жёлтый цвет. Класс А (неопасные) — чёрный. Класс В (чрезвычайно опасные) — красный."
+  },
+  {
+    category: "Инфекционный контроль",
+    q: "Можно ли надевать колпачок на использованную иглу?",
+    options: ["Да, чтобы не уколоться", "Нет — иглу нужно выбросить в твёрдый жёлтый контейнер с красной крышкой", "Да, только при переносе", "Да, если нет контейнера рядом"],
+    answer: 1,
+    explain: "Никогда не надевают колпачок на использованную иглу. Иглы выбрасывают в специальный твёрдый жёлтый контейнер с красной крышкой (класс «Б»). Контейнер заполняют только на 3/4."
+  },
+  {
+    category: "Качество",
+    q: "Что такое КПР (индикаторы качества)?",
+    options: ["Комиссия по разбору инцидентов", "Показатели работы, определяющие прогресс в достижении поставленных целей (ключевые показатели результативности)", "Комплексная программа развития", "Квалификационные профессиональные ресурсы"],
+    answer: 1,
+    explain: "КПР — Ключевые показатели результативности. Это показатели работы, определяющие её прогресс (достигаем ли мы поставленных целей). Используются по МЦБП, инфекционному контролю, хранению ЛС и другим разделам."
+  },
+  {
+    category: "Качество",
+    q: "Какой основной документ регулирует совершенствование качества в поликлинике?",
+    options: ["Приказ главного врача", "Программа по улучшению качества и безопасности пациентов", "Устав организации", "Положение о медицинской комиссии"],
+    answer: 1,
+    explain: "Основной документ — Программа по улучшению качества и безопасности пациентов."
+  },
+  {
+    category: "Лекарства",
+    q: "Каков алгоритм проверки медсестры перед выполнением назначения (5 правил)?",
+    options: ["Название, доза, время, врач, пациент", "Пациент (ФИО + ДР), медикамент, доза, путь введения, время введения", "Назначение, доза, аллергия, время, путь", "Пациент, аллергия, доза, врач, дата"],
+    answer: 1,
+    explain: "5 правил перед выполнением: 1) Тот ли пациент (спросить ФИО и ДР); 2) Тот ли медикамент; 3) Та ли доза; 4) Тот ли путь введения; 5) Правильное ли время введения."
+  },
+  {
+    category: "Лекарства",
+    q: "Что делать медсестре, если она не может разобрать почерк врача или назначение неполное?",
+    options: ["Выполнить по своему усмотрению", "Нельзя выполнять — обратиться к врачу за пояснениями или исправлением назначения", "Обратиться к старшей медсестре и выполнить позже", "Отложить назначение до следующего дня"],
+    answer: 1,
+    explain: "Нельзя разводить и вводить медикамент при сомнениях или неполном назначении. Медсестра обязана обратиться к врачу за пояснениями или исправлением назначения."
+  },
+  {
+    category: "Безопасность зданий",
+    q: "Кто несёт ответственность за безопасность на рабочем месте?",
+    options: ["Только комиссия по безопасности", "Только инженер по охране труда", "Каждый сотрудник на своём рабочем месте", "Заведующий отделением"],
+    answer: 2,
+    explain: "Каждый сотрудник на своём рабочем месте несёт ответственность за безопасность. Также создана Комиссия по безопасности здания и оборудования."
+  },
+  {
+    category: "Безопасность зданий",
+    q: "Что нужно сделать при неисправности оборудования?",
+    options: ["Попробовать починить самостоятельно", "Позвонить медтехнику, зарегистрировать заявку в журнале; не подключать неисправное оборудование к пациенту", "Выключить и оставить до прихода заведующего", "Написать докладную записку"],
+    answer: 1,
+    explain: "При неисправности: позвонить медтехнику, зарегистрировать заявку в журнале. Ни в коем случае не подключать к пациенту аппарат с дефектом во избежание серьёзных повреждений или летального исхода."
+  },
+  {
+    category: "Триаж",
+    q: "Триаж категории «А» (красный) — в течение какого времени должен быть осмотрен пациент?",
+    options: ["В течение 30 минут", "В течение 1 часа", "В течение 15 минут", "Немедленно, без ожидания"],
+    answer: 2,
+    explain: "Пациенты первой, «А» категории (красный цвет бейджа) — экстренные пациенты — должны быть осмотрены врачом в течение 15 минут с момента обращения."
+  }
+];
+
+const CATEGORIES = ["Все", "Общие", "МЦБП-1", "МЦБП-2", "МЦБП-3", "МЦБП-5", "МЦБП-6", "Права пациента", "Инциденты", "Инфекционный контроль", "Качество", "Лекарства", "Безопасность зданий", "Триаж"];
+
+const CAT_COLORS = {
+  "Общие": "#5DCAA5",
+  "МЦБП-1": "#7F77DD",
+  "МЦБП-2": "#7F77DD",
+  "МЦБП-3": "#7F77DD",
+  "МЦБП-5": "#7F77DD",
+  "МЦБП-6": "#7F77DD",
+  "Права пациента": "#D85A30",
+  "Инциденты": "#E24B4A",
+  "Инфекционный контроль": "#BA7517",
+  "Качество": "#1D9E75",
+  "Лекарства": "#185FA5",
+  "Безопасность зданий": "#888780",
+  "Триаж": "#D4537E"
+};
+
+const CAT_BG = {
+  "Общие": "#E1F5EE",
+  "МЦБП-1": "#EEEDFE",
+  "МЦБП-2": "#EEEDFE",
+  "МЦБП-3": "#EEEDFE",
+  "МЦБП-5": "#EEEDFE",
+  "МЦБП-6": "#EEEDFE",
+  "Права пациента": "#FAECE7",
+  "Инциденты": "#FCEBEB",
+  "Инфекционный контроль": "#FAEEDA",
+  "Качество": "#EAF3DE",
+  "Лекарства": "#E6F1FB",
+  "Безопасность зданий": "#F1EFE8",
+  "Триаж": "#FBEAF0"
+};
+
+let questions = [];
+let currentIndex = 0;
+let correctCount = 0;
+let answered = false;
+let activeCategory = "Все";
+
+function shuffle(arr) {
+  let a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildFilterBar() {
+  const bar = document.getElementById('filter-bar');
+  bar.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn' + (cat === activeCategory ? ' active' : '');
+    btn.textContent = cat;
+    btn.onclick = () => { activeCategory = cat; buildFilterBar(); loadQuestions(); };
+    bar.appendChild(btn);
+  });
+}
+
+function loadQuestions() {
+  if (activeCategory === "Все") {
+    questions = shuffle(ALL_QUESTIONS);
+  } else {
+    questions = shuffle(ALL_QUESTIONS.filter(q => q.category === activeCategory));
+  }
+  currentIndex = 0;
+  correctCount = 0;
+  document.getElementById('finish-screen').style.display = 'none';
+  document.getElementById('quiz-area').style.display = 'block';
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const q = questions[currentIndex];
+  document.getElementById('q-num').textContent = currentIndex + 1;
+  document.getElementById('q-total').textContent = questions.length;
+  document.getElementById('score-inline').textContent = correctCount;
+
+  const pct = questions.length > 0 ? Math.round((currentIndex / questions.length) * 100) : 0;
+  document.getElementById('progress-bar').style.width = pct + '%';
+
+  const badge = document.getElementById('cat-badge');
+  badge.textContent = q.category;
+  badge.style.background = CAT_BG[q.category] || '#F1EFE8';
+  badge.style.color = CAT_COLORS[q.category] || '#5F5E5A';
+
+  document.getElementById('question-text').textContent = q.q;
+
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  const shuffledOpts = q.options.map((o, i) => ({ text: o, orig: i }));
+  shuffledOpts.forEach((o, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = o.text;
+    btn.onclick = () => selectAnswer(o.orig, q.answer, q.explain, shuffledOpts);
+    opts.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.style.display = 'none';
+  fb.className = 'feedback';
+  document.getElementById('btn-next').style.display = 'none';
+  document.getElementById('btn-skip').style.display = 'inline-block';
+}
+
+function selectAnswer(chosen, correct, explain, shuffledOpts) {
+  if (answered) return;
+  answered = true;
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (shuffledOpts[i].orig === correct) btn.classList.add('reveal');
+    if (shuffledOpts[i].orig === chosen && chosen !== correct) btn.classList.add('wrong');
+    if (shuffledOpts[i].orig === chosen && chosen === correct) btn.classList.add('correct');
+  });
+
+  const fb = document.getElementById('feedback');
+  if (chosen === correct) {
+    correctCount++;
+    fb.className = 'feedback correct';
+    fb.innerHTML = '<strong>Верно!</strong> ' + explain;
+  } else {
+    fb.className = 'feedback wrong';
+    fb.innerHTML = '<strong>Неверно.</strong> ' + explain;
+  }
+  fb.style.display = 'block';
+  document.getElementById('score-inline').textContent = correctCount;
+  document.getElementById('btn-next').style.display = 'inline-block';
+  document.getElementById('btn-skip').style.display = 'none';
+}
+
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex >= questions.length) {
+    showFinish();
+  } else {
+    showQuestion();
+  }
+}
+
+function skipQuestion() {
+  currentIndex++;
+  if (currentIndex >= questions.length) {
+    showFinish();
+  } else {
+    showQuestion();
+  }
+}
+
+function showFinish() {
+  document.getElementById('quiz-area').style.display = 'none';
+  document.getElementById('finish-screen').style.display = 'block';
+  const total = questions.length;
+  const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+  document.getElementById('final-pct').textContent = pct + '%';
+  document.getElementById('final-detail').textContent = correctCount + ' из ' + total + ' верных ответов';
+  let msg = '';
+  if (pct >= 90) msg = 'Отличный результат! Вы готовы к аккредитации.';
+  else if (pct >= 70) msg = 'Хороший результат! Повторите слабые разделы.';
+  else if (pct >= 50) msg = 'Нужно ещё поработать. Не сдавайтесь!';
+  else msg = 'Продолжайте изучение шпаргалки.';
+  document.getElementById('final-msg').textContent = msg;
+  const circle = document.getElementById('score-circle');
+  if (pct >= 80) circle.style.borderColor = '#1D9E75';
+  else if (pct >= 60) circle.style.borderColor = '#BA7517';
+  else circle.style.borderColor = '#E24B4A';
+}
+
+function restartQuiz() {
+  loadQuestions();
+}
+
+buildFilterBar();
+loadQuestions();
+</script>
